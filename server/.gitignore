@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+attendance.db
+venv/
+.env
+dataset/*
+!dataset/.gitkeep
+trainer/*
+!trainer/.gitkeep
+uploads/*
+!uploads/.gitkeep
