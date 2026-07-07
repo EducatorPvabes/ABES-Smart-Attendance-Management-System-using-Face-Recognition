@@ -53,19 +53,27 @@ def create_student():
     if Student.query.filter_by(rollNo=data["rollNo"]).first():
         return jsonify({"success": False, "message": "Roll number already exists"}), 409
 
-    max_label = db.session.query(db.func.max(Student.label_id)).scalar() or -1
+    for attempt in range(5):
+        max_label = db.session.query(db.func.max(Student.label_id)).scalar()
+        next_label = 0 if max_label is None else max_label + 1
 
-    student = Student(
-        name=data["name"],
-        rollNo=data["rollNo"],
-        branch=data["branch"],
-        semester=data["semester"],
-        email=data.get("email", ""),
-        label_id=max_label + 1,
-    )
-    db.session.add(student)
-    db.session.commit()
-    return jsonify({"success": True, "student": student.to_dict()}), 201
+        student = Student(
+            name=data["name"],
+            rollNo=data["rollNo"],
+            branch=data["branch"],
+            semester=data["semester"],
+            email=data.get("email", ""),
+            label_id=next_label,
+        )
+        db.session.add(student)
+        try:
+            db.session.commit()
+            return jsonify({"success": True, "student": student.to_dict()}), 201
+        except Exception:
+            db.session.rollback()
+            continue
+
+    return jsonify({"success": False, "message": "Could not save student, please try again"}), 500
 
 
 @student_bp.route("/<int:student_id>", methods=["PUT"])
